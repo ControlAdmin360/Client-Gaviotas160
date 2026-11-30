@@ -3198,6 +3198,15 @@ function abrirModalConfig() {
 
         document.getElementById('config-cuota-extra').value = res.montoExtra > 0 ? Number(res.montoExtra).toFixed(2) : "";
         document.getElementById('config-descrip-cuota-extra').value = res.descripMontoExtra || "";
+
+        // Si la cuota general vigente se repartió, avisarlo (montoExtra = parte por depa)
+        const infoRep = document.getElementById('config-repartir-info');
+        if (infoRep) {
+          infoRep.dataset.vigente = res.totalRepartido > 0
+            ? `Vigente: S/ ${Number(res.totalRepartido).toFixed(2)} repartidos entre todos (S/ ${Number(res.montoExtra).toFixed(2)} por departamento).`
+            : '';
+        }
+        actualizarVistaRepartir();
       }
     })
     .obtenerConfiguracionesIniciales();
@@ -3210,6 +3219,7 @@ function cerrarModalConfig() {
   document.getElementById('config-cuota-extra').value = "";
   document.getElementById('config-descrip-cuota-extra').value = "";
   document.getElementById('config-todos-check').checked = false;
+  document.getElementById('config-repartir-check').checked = false;
   document.getElementById('config-sin-mora-check').checked = false;
   document.getElementById('config-porton-check').checked = false;
   
@@ -3232,6 +3242,35 @@ function toggleCuotaExtra(aplicarATodos) {
     if (wrapDepa) wrapDepa.style.opacity = "1";
     if (portonCheck) portonCheck.checked = false;
     if (pctInput) pctInput.disabled = true;
+  }
+
+  // "Repartir" solo tiene sentido con TODOS y sin portón (el portón ya prorratea por su cuenta)
+  const repChk = document.getElementById('config-repartir-check');
+  if (repChk) {
+    const permitido = aplicarATodos && !(portonCheck && portonCheck.checked);
+    repChk.disabled = !permitido;
+    if (!permitido) repChk.checked = false;
+  }
+  actualizarVistaRepartir();
+}
+
+// Cantidad real de departamentos: la misma lista que llena el combo de cuota individual (sin la opción vacía)
+function cantDepasConfig() {
+  const sel = document.getElementById('config-depa');
+  return sel ? Math.max(0, sel.options.length - 1) : 0;
+}
+
+// Vista previa "S/ total ÷ N = S/ x por departamento" (informativa; el servidor es quien calcula el reparto real)
+function actualizarVistaRepartir() {
+  const info = document.getElementById('config-repartir-info');
+  if (!info) return;
+  const chk = document.getElementById('config-repartir-check');
+  const total = Number(document.getElementById('config-cuota-extra')?.value) || 0;
+  const n = cantDepasConfig();
+  if (chk && chk.checked && total > 0 && n > 0) {
+    info.textContent = `S/ ${total.toFixed(2)} ÷ ${n} dptos. = S/ ${(total / n).toFixed(2)} por departamento`;
+  } else {
+    info.textContent = info.dataset.vigente || '';
   }
 }
 
@@ -3258,6 +3297,8 @@ function handlePortonToggle(checked) {
   if (checked && todosCheck) {
     todosCheck.checked = true;
     toggleCuotaExtra(true);
+  } else if (!checked && todosCheck && todosCheck.checked) {
+    toggleCuotaExtra(true); // sin portón, "Repartir" vuelve a estar disponible
   }
 }
 
@@ -3293,6 +3334,7 @@ function guardarConfiguraciones(esConfirmacion = false, userCache = "", passCach
   const sinMoras = document.getElementById('config-sin-mora-check')?.checked || false;
   const percent = Number(document.getElementById('config-porton-pct')?.value) || 80;
   const porton = document.getElementById('config-porton-check')?.checked || false;
+  const repartir = (document.getElementById('config-repartir-check')?.checked || false) && todos && !porton;
   const depa = document.getElementById('config-depa')?.value || '';
   const exonerados = (document.getElementById('config-exonerados-text')?.value || '').trim();
   const btn = document.getElementById('btn-save-config');
@@ -3307,7 +3349,11 @@ function guardarConfiguraciones(esConfirmacion = false, userCache = "", passCach
       if (window.toast) toast("⚠️ Ingrese una descripción de la cuota extra (mínimo 10 caracteres).");
       return;
     }
-    if (!confirm("❓ ¿Desea aplicar los cambios a la configuración contable y cuotas extras?")) return;
+    const nDepas = cantDepasConfig();
+    const textoConfirm = (repartir && cuota > 0 && nDepas > 0)
+      ? `❓ ¿Desea aplicar la cuota extra de S/ ${cuota.toFixed(2)} REPARTIDA entre ${nDepas} departamentos (S/ ${(cuota / nDepas).toFixed(2)} c/u)?`
+      : "❓ ¿Desea aplicar los cambios a la configuración contable y cuotas extras?";
+    if (!confirm(textoConfirm)) return;
   }
 
   const userLabel = sessionStorage.getItem('AUTH_USER') || 'ADMIN';
@@ -3370,7 +3416,7 @@ function guardarConfiguraciones(esConfirmacion = false, userCache = "", passCach
     .superUsuario(
       userCache, passCache, dia, Math.abs(fondo), Math.abs(cuota), 
       cuotaDescrip.toUpperCase(), todos, depa, sinMoras, 
-      porton, percent, exonerados, userLabel, esConfirmacion
+      porton, percent, exonerados, userLabel, esConfirmacion, repartir
     );
 }
 

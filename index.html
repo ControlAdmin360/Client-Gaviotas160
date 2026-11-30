@@ -821,7 +821,7 @@
                   <label for="config-cuota-extra" style="font-size: 0.75rem; color: #94a3b8; display: block; margin-bottom: 3px;">Monto Cuota Extra (S/.):</label>
                   <input type="text" id="config-cuota-extra" placeholder="0.00" class="input-modern"
                         style="width: 100%; background: #0f172a; color: #fff; border: 1px solid #475569; padding: 7px 8px; border-radius: 6px; font-weight: bold;"
-                        oninput="this.value = this.value.replace(/[^0-9.]/g, '').replace(/(\..*)\./g, '$1');">
+                        oninput="this.value = this.value.replace(/[^0-9.]/g, '').replace(/(\..*)\./g, '$1'); actualizarVistaRepartir();">
                 </div>
 
                 <div style="display: flex; align-items: center; gap: 8px; padding-top: 18px;">
@@ -830,6 +830,17 @@
                     Aplicar a TODOS los Dptos.
                   </label>
                 </div>
+              </div>
+
+              <!-- Repartir: solo con "TODOS" y sin portón. El monto pasa a ser el TOTAL y se divide entre todos los dptos. -->
+              <div id="wrap-config-repartir" style="margin-bottom: 10px; padding: 8px 10px; border: 1px dashed #475569; border-radius: 6px;">
+                <div style="display: flex; align-items: center; gap: 8px;">
+                  <input type="checkbox" id="config-repartir-check" disabled onchange="actualizarVistaRepartir()" style="width: 16px; height: 16px; cursor: pointer;">
+                  <label for="config-repartir-check" style="font-weight: 600; color: #fde047; cursor: pointer; font-size: 0.8rem;">
+                    Repartir el monto entre todos (el monto es el TOTAL a recaudar)
+                  </label>
+                </div>
+                <div id="config-repartir-info" style="font-size: 0.75rem; color: #94a3b8; margin-top: 4px;"></div>
               </div>
 
               <div class="combo-wrap" id="wrap-config-depa" style="margin-bottom: 10px;">
