@@ -29,8 +29,19 @@ usar por defecto este formato, sin preguntar, salvo que el usuario pida algo dis
 
 ## Mecánica técnica
 
-- Crear el documento con el Artifact type "Docs" (`quickstart intent:document`
-  → publicar con su `type_url`), no con `batch container.create` directo.
+- **IMPORTANTE (confirmado 03/12/2026):** crear el documento con
+  `mcp__Claude_Docs__batch` + `container.create` **directo** — NO con el
+  flujo de Artifact type "Docs" (`quickstart intent:document` → publicar con
+  `type_url`). Un documento creado vía `type_url` falla al exportar a PDF
+  cualquier imagen subida como asset: el export devuelve
+  `notes: [{"code":"kept_as_text","what":"image (artifact not readable as
+  you here)"}]` y el logo sale como texto/alt en vez de la imagen, aunque se
+  vea bien en el documento en vivo. Probado con 2 assets distintos (uno
+  subido directo, uno copiado de un documento que sí funcionaba) — el
+  problema es del documento, no del archivo. Recrear el documento entero con
+  `container.create` directo resuelve el problema de inmediato (export sin
+  `notes` de error). Si en el futuro esto ya no reproduce, se puede volver a
+  usar `type_url`.
 - Llenar el esqueleto (título + byline + secciones `pending`) en UNA llamada
   a `batch`, luego cada sección con `update` por separado.
 - Exportar a PDF con `mcp__Claude_Docs__export`, `paper: "a4"` (Perú usa A4,
