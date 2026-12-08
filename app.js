@@ -8,7 +8,28 @@ const DEBUG = false;
 // Registro del service worker (permite instalar la app en el celular).
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('sw.js').catch((e) => console.error('[SW] registro falló:', e));
+    navigator.serviceWorker.register('sw.js').then((reg) => {
+      // El navegador por su cuenta puede tardar hasta 24h en volver a chequear
+      // si sw.js cambió (sobre todo si la pestaña se queda abierta todo el
+      // día, como hace SAIRA) -- pedimos el chequeo nosotros mismos: al volver
+      // a la pestaña, y cada 5 minutos mientras esté abierta.
+      const chequearActualizacion = () => reg.update().catch(() => {});
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') chequearActualizacion();
+      });
+      setInterval(chequearActualizacion, 5 * 60 * 1000);
+    }).catch((e) => console.error('[SW] registro falló:', e));
+
+    // sw.js ya hace skipWaiting()+clients.claim(), así que en cuanto un
+    // service worker nuevo toma control dispara este evento -- recargamos
+    // la pestaña para que use el app.js/index.html nuevos (clients.claim()
+    // por sí solo NO recarga lo que ya estaba cargado en memoria).
+    let yaRecargando = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (yaRecargando) return;
+      yaRecargando = true;
+      window.location.reload();
+    });
   });
 }
 
